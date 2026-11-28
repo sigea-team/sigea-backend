@@ -16,7 +16,7 @@ public class WebConfig implements WebMvcConfigurer {
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
                 .allowedHeaders("*")
-                .exposedHeaders("Retry-After") // HU-01: el frontend lee los segundos restantes del bloqueo
+                .exposedHeaders("Retry-After", "Content-Disposition") // HU-01: segundos del bloqueo; HU-30: nombre del archivo exportado
                 .allowCredentials(true);
     }
 }

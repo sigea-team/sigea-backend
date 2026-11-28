@@ -152,7 +152,10 @@ public enum TipoOperacionAuditoria {
     MEMORIA_HISTORICA_CONSOLIDADA("MEMORIA_HISTORICA", "Cierre formal de un evento: su información queda consolidada en la memoria histórica, solo consulta (HU-28)"),
     MODIFICACION_HISTORICA_RECHAZADA("MEMORIA_HISTORICA", "Intento rechazado de modificar información de un evento cerrado formalmente (HU-28)"),
     ELIMINACION_HISTORICA_RECHAZADA("MEMORIA_HISTORICA", "Intento rechazado de eliminar información de un evento cerrado formalmente (HU-28)"),
-    MEMORIA_HISTORICA_ELIMINADA("MEMORIA_HISTORICA", "Eliminación con autorización especial de un evento cerrado formalmente y de su memoria histórica (HU-28)");
+    MEMORIA_HISTORICA_ELIMINADA("MEMORIA_HISTORICA", "Eliminación con autorización especial de un evento cerrado formalmente y de su memoria histórica (HU-28)"),
+
+    // HU-30: informes parametrizables
+    INFORME_EXPORTADO("REPORTES", "Exportación de un informe parametrizable a PDF o Excel, con sus filtros; no guarda el archivo (HU-30)");
 
     /** Módulo funcional al que pertenece la operación. */
     private final String modulo;
