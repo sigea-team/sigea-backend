@@ -969,6 +969,16 @@ public class GlobalExceptionHandler {
         return construir(status, ex.getMessage(), ex.getCodigo(), request);
     }
 
+    /**
+     * HU-30: informe sin datos para exportar (INFORME_SIN_DATOS), demasiado grande (INFORME_DEMASIADO_GRANDE) o
+     * exportación fallida por un motivo técnico (EXPORTACION_INFORME_FALLIDA, Criterio 4: se puede reintentar).
+     */
+    @ExceptionHandler(InformeException.class)
+    public ResponseEntity<ErrorResponse> handleInforme(InformeException ex, HttpServletRequest request) {
+        HttpStatus status = ex.getStatus() != null ? ex.getStatus() : HttpStatus.CONFLICT;
+        return construir(status, ex.getMessage(), ex.getCodigo(), request);
+    }
+
     /** Registra el intento en la auditoría sin afectar la respuesta si la auditoría falla. */
     private void registrarIntentoHistorico(EventoArchivadoException ex, HttpServletRequest request) {
         if (registroIntentosHistoricos == null) {
