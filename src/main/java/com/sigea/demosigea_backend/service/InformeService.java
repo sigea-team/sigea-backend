@@ -44,9 +44,9 @@ import java.util.Map;
  *       ({@link GeneradorPdfInforme}, {@link GeneradorExcelInforme}). Si el informe supera
  *       {@value #MAXIMO_FILAS} registros se pide acotar los filtros (422 {@code INFORME_DEMASIADO_GRANDE}) en lugar
  *       de entregar una parte.</li>
- *   <li><b>Criterio 4:</b> si el archivo no se puede generar por un motivo técnico (falla del generador o de la base
- *       de datos), responde {@code EXPORTACION_INFORME_FALLIDA} con un mensaje para reintentar. Nada se guarda, así
- *       que reintentar con los mismos parámetros es seguro.</li>
+ *   <li><b>Criterio 4:</b> si el archivo no se puede generar por un motivo técnico (falla del generador, de la base
+ *       de datos, de la consulta o del registro en la auditoría), responde {@code EXPORTACION_INFORME_FALLIDA} con un
+ *       mensaje para reintentar. Nada se guarda, así que reintentar con los mismos parámetros es seguro.</li>
  * </ul>
  * <p>
  * El informe se calcula en cada solicitud, en una transacción {@code REPEATABLE READ} (todas las cifras salen de la
@@ -129,6 +129,11 @@ public class InformeService {
             construido = construir(validados);
         } catch (DataAccessException e) {
             throw fallo(formato, e);
+        } catch (InformeException e) {
+            if (InformeException.CONSULTA_INVALIDA.equals(e.getCodigo())) {
+                throw fallo(formato, e);
+            }
+            throw e;
         }
         InformeResponse informe = construido.informe();
         if (!informe.hayDatos()) {
@@ -159,8 +164,14 @@ public class InformeService {
                 detalle.put(filtro.parametro(), filtro.valor());
             }
         }
-        auditoriaService.registrar(TipoOperacionAuditoria.INFORME_EXPORTADO, "informes",
-                validados.criterios().eventoId(), detalle);
+        // Sin registro en la auditoría no se entrega el archivo (puede llevar datos personales, RNF07): si el registro
+        // falla, la exportación se informa como fallida y se puede reintentar (Criterio 4).
+        try {
+            auditoriaService.registrar(TipoOperacionAuditoria.INFORME_EXPORTADO, "informes",
+                    validados.criterios().eventoId(), detalle);
+        } catch (RuntimeException e) {
+            throw fallo(formato, e);
+        }
         return new ArchivoInforme(nombre, formato.getTipoContenido(), contenido);
     }
 

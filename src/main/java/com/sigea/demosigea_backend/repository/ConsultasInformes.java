@@ -11,6 +11,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Columnas y SQL de cada tipo de informe parametrizable (HU-30, RF52).
@@ -358,19 +360,47 @@ public final class ConsultasInformes {
                         texto("indicador", "Indicador"), col("valor", "Valor", TipoDatoInforme.DECIMAL),
                         texto("unidad", "Unidad")),
                 // El SQL común recibe el evento con :eventoId; aquí se reemplaza por la columna del evento de cada
-                // fila (alias k, que el SQL común no usa).
+                // fila (alias k, que el SQL común no usa). sqlIndicadoresPorEvento() comprueba que se pueda.
                 """
                 SELECT %s, %s, e.fecha_inicio, e.fecha_fin, x.nombre, x.valor, x.unidad
                 FROM eventos e
                 CROSS JOIN LATERAL (SELECT e.evento_id AS ev_id) k
                 CROSS JOIN LATERAL (%s) x
                 WHERE 1 = 1 /*FILTROS*/
-                """.formatted(EVENTO, SEMESTRE, ConsultasIndicadoresEvento.CALCULO.replace(":eventoId", "k.ev_id")),
+                """.formatted(EVENTO, SEMESTRE, sqlIndicadoresPorEvento()),
                 "e.fecha_inicio, e.evento_id, x.orden",
                 ModoFecha.EVENTO, null, null));
     }
 
     private ConsultasInformes() {
+    }
+
+    /** Columna con el evento de cada fila en el informe de indicadores. */
+    static final String COLUMNA_EVENTO_INDICADORES = "k.ev_id";
+
+    /**
+     * SQL de los indicadores ({@link ConsultasIndicadoresEvento#CALCULO}) con el evento de cada fila en lugar del
+     * parámetro {@code :eventoId}. El reemplazo de texto solo es válido si el parámetro siempre aparece como valor de
+     * una comparación ({@code ... = :eventoId}); si alguien cambia el SQL común y lo usa de otra forma (por ejemplo
+     * dentro de un {@code CAST} o como nombre), la clase falla al cargar en lugar de generar SQL inválido.
+     */
+    static String sqlIndicadoresPorEvento() {
+        String sql = ConsultasIndicadoresEvento.CALCULO;
+        Matcher usos = Pattern.compile(":eventoId\\b").matcher(sql);
+        int cantidad = 0;
+        while (usos.find()) {
+            cantidad++;
+            String antes = sql.substring(Math.max(0, usos.start() - 2), usos.start());
+            if (!"= ".equals(antes)) {
+                throw new IllegalStateException("ConsultasIndicadoresEvento.CALCULO usa :eventoId fuera de una "
+                        + "comparación (posición " + usos.start() + "); revise el informe de indicadores (HU-30).");
+            }
+        }
+        if (cantidad == 0) {
+            throw new IllegalStateException("ConsultasIndicadoresEvento.CALCULO ya no usa :eventoId; revise el informe "
+                    + "de indicadores (HU-30).");
+        }
+        return sql.replaceAll(":eventoId\\b", COLUMNA_EVENTO_INDICADORES);
     }
 
     /** Columnas de un tipo, en el orden en que las devuelve su consulta. */

@@ -4,6 +4,7 @@ import com.sigea.demosigea_backend.dto.informe.ColumnaInformeResponse;
 import com.sigea.demosigea_backend.dto.informe.FiltroAplicadoResponse;
 import com.sigea.demosigea_backend.dto.informe.InformeResponse;
 import com.sigea.demosigea_backend.dto.informe.ParametrosInformeRequest;
+import com.sigea.demosigea_backend.exception.InformeException;
 import com.sigea.demosigea_backend.exception.SolicitudInvalidaException;
 import com.sigea.demosigea_backend.model.FormatoInforme;
 import com.sigea.demosigea_backend.model.TipoDatoInforme;
@@ -11,6 +12,7 @@ import com.sigea.demosigea_backend.model.TipoInforme;
 import com.sigea.demosigea_backend.repository.ConsultasInformes;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -140,12 +142,14 @@ class ReglasInformeTest {
     }
 
     @Test
-    @DisplayName("Una consulta con un número de columnas distinto al catálogo es un error de programación")
+    @DisplayName("Una consulta con un número de columnas distinto al catálogo responde INFORME_CONSULTA_INVALIDA (500)")
     void columnasDescuadradas() {
         ReglasInforme.Validados v = ReglasInforme.validar(ParametrosInformeRequest.de(TipoInforme.GASTOS));
         List<Object[]> filas = List.<Object[]>of(new Object[]{"solo una"});
-        assertThrows(IllegalStateException.class,
+        InformeException e = assertThrows(InformeException.class,
                 () -> ReglasInforme.armar(v, List.of(), filas, LocalDateTime.now()));
+        assertEquals(InformeException.CONSULTA_INVALIDA, e.getCodigo());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, e.getStatus());
     }
 
     @Test

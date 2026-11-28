@@ -20,6 +20,11 @@ public class InformeException extends RuntimeException {
      * intentar con los mismos parámetros.
      */
     public static final String EXPORTACION_FALLIDA = "EXPORTACION_INFORME_FALLIDA";
+    /**
+     * 500: la consulta de un tipo devolvió columnas distintas a las de su catálogo. Es un defecto del sistema (no del
+     * usuario); al exportar se informa como {@link #EXPORTACION_FALLIDA}.
+     */
+    public static final String CONSULTA_INVALIDA = "INFORME_CONSULTA_INVALIDA";
 
     private final String codigo;
     private final HttpStatus status;

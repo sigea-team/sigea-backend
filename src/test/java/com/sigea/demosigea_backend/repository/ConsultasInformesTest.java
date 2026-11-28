@@ -97,6 +97,38 @@ class ConsultasInformesTest {
     }
 
     @Test
+    @DisplayName("Indicadores: cada :eventoId del SQL común es el valor de una comparación y se reemplaza por k.ev_id")
+    void sustitucionIndicadores() {
+        String comun = ConsultasIndicadoresEvento.CALCULO;
+        Matcher usos = Pattern.compile(":eventoId\\b").matcher(comun);
+        int cantidad = 0;
+        while (usos.find()) {
+            cantidad++;
+            assertEquals("= ", comun.substring(usos.start() - 2, usos.start()), "uso " + cantidad);
+        }
+        assertTrue(cantidad > 0);
+
+        String sql = ConsultasInformes.sqlIndicadoresPorEvento();
+        assertFalse(sql.contains(":eventoId"));
+        assertEquals(cantidad, sql.split("= k\\.ev_id\\b", -1).length - 1);
+        String consulta = ConsultasInformes.construir(criterios(TipoInforme.INDICADORES), 10).sql();
+        assertTrue(consulta.contains("CROSS JOIN LATERAL (SELECT e.evento_id AS ev_id) k"));
+    }
+
+    @Test
+    @DisplayName("Presupuesto: el SQL generado deja el rango dentro de la subconsulta lateral de los gastos")
+    void presupuestoSqlGenerado() {
+        ConsultasInformes.Consulta c = ConsultasInformes.construir(new ConsultasInformes.Criterios(
+                TipoInforme.PRESUPUESTO, null, null, null, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null), 10);
+
+        assertTrue(c.sql().contains("FROM gastos_ejecutados gx\n"));
+        assertTrue(c.sql().contains(
+                "WHERE gx.rubro_id = r.rubro_id AND gx.fecha_gasto >= :fechaDesde AND gx.fecha_gasto <= :fechaHasta"));
+        String exterior = c.sql().substring(c.sql().indexOf(") g\n"));
+        assertFalse(exterior.contains("fecha_gasto"), "el rango no filtra los rubros");
+    }
+
+    @Test
     @DisplayName("Tipo de actividad: sin distinguir mayúsculas, y solo en los tipos que lo admiten")
     void tipoActividad() {
         ConsultasInformes.Consulta c = ConsultasInformes.construir(new ConsultasInformes.Criterios(

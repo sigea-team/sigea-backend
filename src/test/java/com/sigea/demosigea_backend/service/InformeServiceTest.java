@@ -50,6 +50,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -256,6 +257,36 @@ class InformeServiceTest {
                 () -> servicio.exportar(gastosDelEvento(), FormatoInforme.PDF));
 
         assertEquals(InformeException.EXPORTACION_FALLIDA, e.getCodigo());
+    }
+
+    @Test
+    @DisplayName("Criterio 4: si falla el registro en la auditoría no se entrega el archivo y se puede reintentar")
+    void exportarFallaAuditoria() {
+        when(informeRepository.consultar(any())).thenReturn(gastos());
+        when(generadorPdf.generar(any())).thenReturn(new byte[]{1});
+        doThrow(new DataAccessResourceFailureException("auditoría caída"))
+                .when(auditoriaService).registrar(any(), anyString(), any(), anyMap());
+
+        InformeException e = assertThrows(InformeException.class,
+                () -> servicio.exportar(gastosDelEvento(), FormatoInforme.PDF));
+
+        assertEquals(InformeException.EXPORTACION_FALLIDA, e.getCodigo());
+        assertTrue(e.isReintentable());
+    }
+
+    @Test
+    @DisplayName("Una consulta con columnas distintas al catálogo: 500 al generar y exportación fallida al exportar")
+    void consultaInvalida() {
+        when(informeRepository.consultar(any())).thenReturn(List.<Object[]>of(new Object[]{"solo una"}));
+
+        InformeException alGenerar = assertThrows(InformeException.class, () -> servicio.generar(gastosDelEvento()));
+        InformeException alExportar = assertThrows(InformeException.class,
+                () -> servicio.exportar(gastosDelEvento(), FormatoInforme.EXCEL));
+
+        assertEquals(InformeException.CONSULTA_INVALIDA, alGenerar.getCodigo());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, alGenerar.getStatus());
+        assertEquals(InformeException.EXPORTACION_FALLIDA, alExportar.getCodigo());
+        verify(generadorExcel, never()).generar(any());
     }
 
     @Test

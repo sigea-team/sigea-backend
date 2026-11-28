@@ -4,11 +4,13 @@ import com.sigea.demosigea_backend.dto.informe.ColumnaInformeResponse;
 import com.sigea.demosigea_backend.dto.informe.FiltroAplicadoResponse;
 import com.sigea.demosigea_backend.dto.informe.InformeResponse;
 import com.sigea.demosigea_backend.dto.informe.ParametrosInformeRequest;
+import com.sigea.demosigea_backend.exception.InformeException;
 import com.sigea.demosigea_backend.exception.SolicitudInvalidaException;
 import com.sigea.demosigea_backend.model.FormatoInforme;
 import com.sigea.demosigea_backend.model.TipoDatoInforme;
 import com.sigea.demosigea_backend.model.TipoInforme;
 import com.sigea.demosigea_backend.repository.ConsultasInformes;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -137,8 +139,10 @@ final class ReglasInforme {
         List<Map<String, Object>> filas = new ArrayList<>(crudas.size());
         for (Object[] cruda : crudas) {
             if (cruda.length != totalColumnas) {
-                throw new IllegalStateException("La consulta del informe " + tipo + " devolvió " + cruda.length
-                        + " columnas y se esperaban " + totalColumnas + ".");
+                throw new InformeException(InformeException.CONSULTA_INVALIDA, HttpStatus.INTERNAL_SERVER_ERROR,
+                        "No se pudo construir el informe de " + minuscula(tipo.getTitulo()) + " por un problema "
+                                + "técnico (la consulta devolvió " + cruda.length + " columnas y se esperaban "
+                                + totalColumnas + "). Informe al administrador del sistema.");
             }
             Map<String, Object> fila = new LinkedHashMap<>();
             for (int i = 0; i < v.columnas().size(); i++) {
