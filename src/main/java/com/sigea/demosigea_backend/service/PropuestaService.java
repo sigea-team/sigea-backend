@@ -7,6 +7,7 @@ import com.sigea.demosigea_backend.dto.propuesta.PropuestaRequest;
 import com.sigea.demosigea_backend.dto.propuesta.PropuestaResponse;
 import com.sigea.demosigea_backend.exception.RecursoDuplicadoException;
 import com.sigea.demosigea_backend.exception.RecursoNoEncontradoException;
+import com.sigea.demosigea_backend.exception.SolicitudInvalidaException;
 import com.sigea.demosigea_backend.model.Afiliacion;
 import com.sigea.demosigea_backend.model.Convocatoria;
 import com.sigea.demosigea_backend.model.EstadoPropuesta;
@@ -87,12 +88,7 @@ public class PropuestaService {
         // Valida que la convocatoria esté abierta y publicada para recepción
         convocatoriaService.validarRecepcionPropuestas(convocatoria.getId());
 
-        LineaTematica lineaTematica = null;
-        if (request.lineaTematicaId() != null) {
-            lineaTematica = lineaTematicaRepository.findById(request.lineaTematicaId())
-                    .orElseThrow(() -> new RecursoNoEncontradoException(
-                            "No se encontró la línea temática con ID: " + request.lineaTematicaId()));
-        }
+        LineaTematica lineaTematica = resolverLineaTematica(request.lineaTematicaId(), convocatoria);
 
         Propuesta propuesta = Propuesta.builder()
                 .convocatoria(convocatoria)
@@ -329,6 +325,26 @@ public class PropuestaService {
     private Propuesta buscarPropuesta(Long id) {
         return propuestaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la propuesta con ID: " + id));
+    }
+
+    /**
+     * Resuelve la línea temática obligatoria de la propuesta. Debe pertenecer al evento de la convocatoria,
+     * para que el ponente solo pueda clasificar su trabajo en las temáticas que definió el organizador.
+     *
+     * @param lineaTematicaId ID de la línea elegida por el ponente.
+     * @param convocatoria    Convocatoria a la que se postula la propuesta.
+     * @return Línea temática del evento.
+     * @throws SolicitudInvalidaException   si no se indicó la línea temática.
+     * @throws RecursoNoEncontradoException si la línea no existe en el evento de la convocatoria.
+     */
+    private LineaTematica resolverLineaTematica(Long lineaTematicaId, Convocatoria convocatoria) {
+        if (lineaTematicaId == null) {
+            throw new SolicitudInvalidaException("La línea temática de la propuesta es obligatoria.");
+        }
+        Long eventoId = convocatoria.getEvento().getId();
+        return lineaTematicaRepository.findByIdAndEvento_Id(lineaTematicaId, eventoId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "La línea temática con ID " + lineaTematicaId + " no existe en el evento de la convocatoria."));
     }
 
     /**

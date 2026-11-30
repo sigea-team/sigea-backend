@@ -89,7 +89,7 @@ class VersionPropuestaControllerTest {
     }
 
     private static final String DATOS_VALIDOS = """
-            {"convocatoriaId": 1, "titulo": "IA en la Educación", "resumen": "Resumen", "palabrasClave": "IA"}
+            {"convocatoriaId": 1, "titulo": "IA en la Educación", "resumen": "Resumen", "palabrasClave": "IA", "lineaTematicaId": 2}
             """;
 
     // ------------------------------------------------------------------

@@ -164,6 +164,7 @@ class PropuestaControllerTest {
                 {
                   "convocatoriaId": 1,
                   "titulo": "Proyecto Múltiples Autores",
+                  "lineaTematicaId": 2,
                   "autores": [
                     {
                       "nombre": "Andrés",
@@ -345,6 +346,7 @@ class PropuestaControllerTest {
                 {
                   "convocatoriaId": 1,
                   "titulo": "Propuesta Tardía",
+                  "lineaTematicaId": 2,
                   "autores": []
                 }
                 """;

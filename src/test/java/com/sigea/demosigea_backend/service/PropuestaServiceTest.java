@@ -8,10 +8,12 @@ import com.sigea.demosigea_backend.dto.propuesta.PropuestaResponse;
 import com.sigea.demosigea_backend.exception.ConvocatoriaCerradaException;
 import com.sigea.demosigea_backend.exception.RecursoDuplicadoException;
 import com.sigea.demosigea_backend.exception.RecursoNoEncontradoException;
+import com.sigea.demosigea_backend.exception.SolicitudInvalidaException;
 import com.sigea.demosigea_backend.model.Afiliacion;
 import com.sigea.demosigea_backend.model.Convocatoria;
 import com.sigea.demosigea_backend.model.EstadoConvocatoria;
 import com.sigea.demosigea_backend.model.EstadoPropuesta;
+import com.sigea.demosigea_backend.model.Evento;
 import com.sigea.demosigea_backend.model.LineaTematica;
 import com.sigea.demosigea_backend.model.Persona;
 import com.sigea.demosigea_backend.model.Propuesta;
@@ -92,12 +94,13 @@ class PropuestaServiceTest {
         Convocatoria convocatoria = Convocatoria.builder()
                 .id(1L)
                 .titulo("Convocatoria 2026")
+                .evento(Evento.builder().id(7L).build())
                 .estado(EstadoConvocatoria.publicada)
                 .build();
         when(convocatoriaRepository.findById(1L)).thenReturn(Optional.of(convocatoria));
 
         LineaTematica linea = LineaTematica.builder().id(2L).nombre("Inteligencia Artificial").build();
-        when(lineaTematicaRepository.findById(2L)).thenReturn(Optional.of(linea));
+        when(lineaTematicaRepository.findByIdAndEvento_Id(2L, 7L)).thenReturn(Optional.of(linea));
 
         Afiliacion afil = Afiliacion.builder().id(10L).nombreAfiliacion("UFPS").build();
         when(afiliacionRepository.findByNombreAfiliacionIgnoreCase("UFPS")).thenReturn(Optional.of(afil));
@@ -207,8 +210,11 @@ class PropuestaServiceTest {
     @Test
     @DisplayName("Criterio 2: Una propuesta con varios autores guarda cada uno con su rol específico (autor principal, coautor, ponente)")
     void crearPropuesta_VariosAutoresRolesDiferenciados_GuardaDiferenciadamente() {
-        Convocatoria convocatoria = Convocatoria.builder().id(1L).titulo("Convocatoria").build();
+        Convocatoria convocatoria = Convocatoria.builder().id(1L).titulo("Convocatoria")
+                .evento(Evento.builder().id(7L).build()).build();
         when(convocatoriaRepository.findById(1L)).thenReturn(Optional.of(convocatoria));
+        when(lineaTematicaRepository.findByIdAndEvento_Id(2L, 7L))
+                .thenReturn(Optional.of(LineaTematica.builder().id(2L).nombre("IA").build()));
 
         Propuesta propuesta = Propuesta.builder().id(1L).titulo("Proyecto Multiautor").build();
         when(propuestaRepository.save(any(Propuesta.class))).thenReturn(propuesta);
@@ -227,7 +233,7 @@ class PropuestaServiceTest {
         AutorRequest a2 = new AutorRequest(null, "Bernardo", null, "bernardo@ufps.edu.co", "UFPS", null, RolAutor.coautor, 2, null, null, null);
         AutorRequest a3 = new AutorRequest(null, "Camila", null, "camila@ufps.edu.co", "UFPS", null, RolAutor.ponente, 3, null, null, null);
 
-        PropuestaRequest request = new PropuestaRequest(1L, "Proyecto Multiautor", null, null, null, List.of(a1, a2, a3));
+        PropuestaRequest request = new PropuestaRequest(1L, "Proyecto Multiautor", null, null, 2L, List.of(a1, a2, a3));
 
         PropuestaResponse respuesta = propuestaService.crearPropuesta(request);
 
@@ -282,8 +288,10 @@ class PropuestaServiceTest {
     @Test
     @DisplayName("Criterio 2: Rechaza duplicación de la misma persona en la lista de autores al crear propuesta")
     void crearPropuesta_PersonaDuplicada_LanzaRecursoDuplicadoException() {
-        Convocatoria convocatoria = Convocatoria.builder().id(1L).build();
+        Convocatoria convocatoria = Convocatoria.builder().id(1L).evento(Evento.builder().id(7L).build()).build();
         when(convocatoriaRepository.findById(1L)).thenReturn(Optional.of(convocatoria));
+        when(lineaTematicaRepository.findByIdAndEvento_Id(2L, 7L))
+                .thenReturn(Optional.of(LineaTematica.builder().id(2L).nombre("IA").build()));
 
         Propuesta propuesta = Propuesta.builder().id(1L).build();
         when(propuestaRepository.save(any(Propuesta.class))).thenReturn(propuesta);
@@ -294,7 +302,7 @@ class PropuestaServiceTest {
         AutorRequest a1 = new AutorRequest(null, "Elena", null, "elena@ufps.edu.co", "UFPS", null, RolAutor.autor_principal, 1, null, null, null);
         AutorRequest a2 = new AutorRequest(null, "Elena", null, "elena@ufps.edu.co", "UFPS", null, RolAutor.coautor, 2, null, null, null);
 
-        PropuestaRequest req = new PropuestaRequest(1L, "Titulo", null, null, null, List.of(a1, a2));
+        PropuestaRequest req = new PropuestaRequest(1L, "Titulo", null, null, 2L, List.of(a1, a2));
 
         RecursoDuplicadoException ex = assertThrows(RecursoDuplicadoException.class,
                 () -> propuestaService.crearPropuesta(req));
@@ -348,6 +356,38 @@ class PropuestaServiceTest {
         assertThrows(ConvocatoriaCerradaException.class,
                 () -> propuestaService.crearPropuesta(req));
 
+        verify(propuestaRepository, never()).save(any());
+    }
+
+    // ------------------------------------------------------------------
+    // Línea temática obligatoria y del evento de la convocatoria
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Rechaza la propuesta sin línea temática")
+    void crearPropuesta_SinLineaTematica_LanzaSolicitudInvalida() {
+        Convocatoria convocatoria = Convocatoria.builder().id(1L).evento(Evento.builder().id(7L).build()).build();
+        when(convocatoriaRepository.findById(1L)).thenReturn(Optional.of(convocatoria));
+
+        PropuestaRequest req = new PropuestaRequest(1L, "Titulo", null, null, null, List.of());
+
+        SolicitudInvalidaException ex = assertThrows(SolicitudInvalidaException.class,
+                () -> propuestaService.crearPropuesta(req));
+        assertTrue(ex.getMessage().contains("línea temática"));
+        verify(propuestaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rechaza una línea temática que no pertenece al evento de la convocatoria")
+    void crearPropuesta_LineaDeOtroEvento_LanzaRecursoNoEncontrado() {
+        Convocatoria convocatoria = Convocatoria.builder().id(1L).evento(Evento.builder().id(7L).build()).build();
+        when(convocatoriaRepository.findById(1L)).thenReturn(Optional.of(convocatoria));
+        when(lineaTematicaRepository.findByIdAndEvento_Id(99L, 7L)).thenReturn(Optional.empty());
+
+        PropuestaRequest req = new PropuestaRequest(1L, "Titulo", null, null, 99L, List.of());
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> propuestaService.crearPropuesta(req));
         verify(propuestaRepository, never()).save(any());
     }
 
