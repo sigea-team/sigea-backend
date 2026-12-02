@@ -3,6 +3,7 @@ package com.sigea.demosigea_backend.repository;
 import com.sigea.demosigea_backend.dto.informe.ColumnaInformeResponse;
 import com.sigea.demosigea_backend.model.TipoDatoInforme;
 import com.sigea.demosigea_backend.model.TipoInforme;
+import com.sigea.demosigea_backend.util.ZonaHoraria;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -82,6 +83,12 @@ public final class ConsultasInformes {
                               String expresionFecha, String expresionTipoActividad) {
     }
 
+    /**
+     * Hora de registro de la asistencia en hora de Colombia: se guarda con la hora del servidor (UTC en Railway), así
+     * que se convierte para mostrarla y para filtrar por días de Colombia.
+     */
+    private static final String REGISTRO_ASISTENCIA = ZonaHoraria.sqlAColombia("s.fecha_hora_registro");
+
     private static final String EVENTO = "e.nombre";
     private static final String SEMESTRE = "e.semestre";
 
@@ -127,7 +134,7 @@ public final class ConsultasInformes {
                        p.nombres || ' ' || p.apellidos, p.tipo_documento, p.numero_documento, %s,
                        CASE s.metodo_registro WHEN 'qr' THEN 'Código QR' WHEN 'manual' THEN 'Manual'
                             ELSE s.metodo_registro END,
-                       s.fecha_hora_registro
+                       %s
                 FROM asistencias s
                 JOIN inscripciones_evento i ON i.inscripcion_id = s.inscripcion_id
                 JOIN eventos e ON e.evento_id = i.evento_id
@@ -135,10 +142,10 @@ public final class ConsultasInformes {
                 LEFT JOIN actividades a ON a.actividad_id = s.actividad_id
                 LEFT JOIN tipos_actividad ta ON ta.tipo_actividad_id = a.tipo_actividad_id
                 WHERE 1 = 1 /*FILTROS*/
-                """.formatted(EVENTO, SEMESTRE, CATEGORIA),
+                """.formatted(EVENTO, SEMESTRE, CATEGORIA, REGISTRO_ASISTENCIA),
                 "e.fecha_inicio, e.evento_id, a.fecha NULLS LAST, a.hora_inicio NULLS LAST, a.nombre, "
                         + "p.apellidos, p.nombres, s.asistencia_id",
-                ModoFecha.MOMENTO, "s.fecha_hora_registro", "ta.nombre"));
+                ModoFecha.MOMENTO, REGISTRO_ASISTENCIA, "ta.nombre"));
 
         DEFINICIONES.put(TipoInforme.ACTIVIDADES, new Definicion(
                 columnas(texto("evento", "Evento"), texto("semestre", "Semestre"),

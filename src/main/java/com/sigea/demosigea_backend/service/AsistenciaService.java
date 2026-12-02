@@ -18,6 +18,7 @@ import com.sigea.demosigea_backend.repository.AsistenciaRepository;
 import com.sigea.demosigea_backend.repository.CodigoQrRepository;
 import com.sigea.demosigea_backend.repository.InscripcionActividadRepository;
 import com.sigea.demosigea_backend.repository.InscripcionEventoRepository;
+import com.sigea.demosigea_backend.util.ZonaHoraria;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -229,6 +230,6 @@ public class AsistenciaService {
     }
 
     private static String formatear(LocalDateTime fecha) {
-        return fecha == null ? "sin fecha" : fecha.format(FORMATO_FECHA_HORA);
+        return fecha == null ? "sin fecha" : ZonaHoraria.aColombia(fecha).format(FORMATO_FECHA_HORA);
     }
 }

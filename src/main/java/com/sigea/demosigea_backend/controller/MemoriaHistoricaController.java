@@ -1,6 +1,7 @@
 package com.sigea.demosigea_backend.controller;
 
 import com.sigea.demosigea_backend.dto.auth.ErrorResponse;
+import com.sigea.demosigea_backend.dto.informe.ArchivoInforme;
 import com.sigea.demosigea_backend.dto.memoria.CierreConPendientesResponse;
 import com.sigea.demosigea_backend.dto.memoria.CierreFormalRequest;
 import com.sigea.demosigea_backend.dto.memoria.EliminacionHistoricaRequest;
@@ -18,7 +19,11 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -97,6 +102,29 @@ public class MemoriaHistoricaController {
     @PreAuthorize(PERMISO_CONSULTA)
     public ResponseEntity<MemoriaHistoricaResponse> obtener(@PathVariable Long eventoId) {
         return ResponseEntity.ok(memoriaHistoricaService.obtener(eventoId));
+    }
+
+    @Operation(summary = "Descargar la memoria histórica en PDF",
+            description = "Documento PDF con la información consolidada en el cierre formal (RF53): datos del evento, "
+                    + "indicadores, comité, presupuesto, propuestas, conferencistas, agenda, participantes, encuestas y "
+                    + "certificados. Se genera al pedirlo a partir de la memoria guardada, que no cambia.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Archivo PDF",
+                    content = @Content(mediaType = MediaType.APPLICATION_PDF_VALUE)),
+            @ApiResponse(responseCode = "404", description = "Evento no encontrado o MEMORIA_NO_ENCONTRADA (sin cierre formal)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/eventos/{eventoId}/memoria-historica/pdf")
+    @PreAuthorize(PERMISO_CONSULTA)
+    public ResponseEntity<byte[]> descargarPdf(@PathVariable Long eventoId) {
+        ArchivoInforme archivo = memoriaHistoricaService.descargarPdf(eventoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(archivo.contenido().length)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(archivo.nombre()).build().toString())
+                .body(archivo.contenido());
     }
 
     @Operation(summary = "Listar la memoria histórica",
