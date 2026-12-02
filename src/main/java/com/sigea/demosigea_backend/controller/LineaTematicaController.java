@@ -60,7 +60,8 @@ public class LineaTematicaController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'ROLE_ADMIN', 'ADMIN')")
+    // Cualquier usuario autenticado: el ponente necesita las líneas del evento para clasificar su propuesta.
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<LineaTematicaResponse>> listar(
             @Parameter(description = "ID del evento", example = "1") @PathVariable Long eventoId
     ) {

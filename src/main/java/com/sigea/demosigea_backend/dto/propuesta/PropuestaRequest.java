@@ -15,7 +15,7 @@ import java.util.List;
  * @param titulo          Título de la propuesta académica (obligatorio, máx. 200 caracteres).
  * @param resumen         Resumen ejecutivo o abstract del trabajo.
  * @param palabrasClave   Palabras clave representativas (máx. 255 caracteres).
- * @param lineaTematicaId ID de la línea temática del evento en la que se clasifica (opcional).
+ * @param lineaTematicaId ID de la línea temática del evento en la que se clasifica (obligatorio).
  * @param autores         Lista de autores y ponentes asociados a la propuesta (Criterios 1 y 2).
  *
  * @author SIGEA Development Team
@@ -41,7 +41,8 @@ public record PropuestaRequest(
         @Size(max = 255, message = "Las palabras clave no pueden superar los 255 caracteres")
         String palabrasClave,
 
-        @Schema(description = "ID de la línea temática del evento asociada (opcional)", example = "3")
+        @Schema(description = "ID de la línea temática del evento en la que se clasifica la propuesta", example = "3")
+        @NotNull(message = "La línea temática de la propuesta es obligatoria")
         Long lineaTematicaId,
 
         @Schema(description = "Autores y ponentes que postulan la propuesta (con sus roles específicos)")

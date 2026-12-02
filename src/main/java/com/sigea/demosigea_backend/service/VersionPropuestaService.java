@@ -594,9 +594,12 @@ public class VersionPropuestaService {
         if (cambios.lineaTematicaId() != null) {
             Long actual = propuesta.getLineaTematica() != null ? propuesta.getLineaTematica().getId() : null;
             if (!cambios.lineaTematicaId().equals(actual)) {
-                LineaTematica linea = lineaTematicaRepository.findById(cambios.lineaTematicaId())
+                // La línea debe pertenecer al evento de la convocatoria de la propuesta.
+                Long eventoId = propuesta.getConvocatoria().getEvento().getId();
+                LineaTematica linea = lineaTematicaRepository.findByIdAndEvento_Id(cambios.lineaTematicaId(), eventoId)
                         .orElseThrow(() -> new RecursoNoEncontradoException(
-                                "No se encontró la línea temática con ID: " + cambios.lineaTematicaId()));
+                                "La línea temática con ID " + cambios.lineaTematicaId()
+                                        + " no existe en el evento de la convocatoria."));
                 propuesta.setLineaTematica(linea);
                 cambio = true;
             }
