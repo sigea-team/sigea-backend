@@ -6,6 +6,7 @@ import com.sigea.demosigea_backend.model.CategoriaParticipante;
 import com.sigea.demosigea_backend.model.InscripcionEvento;
 import com.sigea.demosigea_backend.model.MetodoRegistroAsistencia;
 import com.sigea.demosigea_backend.model.Persona;
+import com.sigea.demosigea_backend.util.ZonaHoraria;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
@@ -43,7 +44,7 @@ public record AsistenciaResponse(
         @Schema(description = "Categoría de la inscripción", example = "estudiante")
         CategoriaParticipante categoria,
 
-        @Schema(description = "Fecha y hora del registro", example = "2026-11-20T14:03:12")
+        @Schema(description = "Fecha y hora del registro, en hora de Colombia", example = "2026-11-20T14:03:12")
         LocalDateTime fechaHoraRegistro,
 
         @Schema(description = "Método de registro", example = "qr")
@@ -62,7 +63,7 @@ public record AsistenciaResponse(
                 CodigoQrResponse.nombreCompleto(p),
                 p != null ? p.getNumeroDocumento() : null,
                 ie != null ? ie.getCategoriaParticipante() : null,
-                a.getFechaHoraRegistro(),
+                ZonaHoraria.aColombia(a.getFechaHoraRegistro()),
                 a.getMetodoRegistro()
         );
     }

@@ -60,7 +60,7 @@ public class TipoActividadController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'ROLE_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'AGENDA_GESTIONAR', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<List<TipoActividadResponse>> listar(
             @Parameter(description = "ID del evento", example = "1") @PathVariable Long eventoId
     ) {
@@ -75,7 +75,7 @@ public class TipoActividadController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/{tipoId}")
-    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'ROLE_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'AGENDA_GESTIONAR', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<TipoActividadResponse> obtener(@PathVariable Long eventoId, @PathVariable Long tipoId) {
         return ResponseEntity.ok(tipoService.obtener(eventoId, tipoId));
     }
@@ -90,7 +90,7 @@ public class TipoActividadController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/{tipoId}/uso")
-    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'ROLE_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyAuthority('EVENTOS_VER', 'AGENDA_GESTIONAR', 'ROLE_ADMIN', 'ADMIN')")
     public ResponseEntity<UsoParametroResponse> consultarUso(@PathVariable Long eventoId, @PathVariable Long tipoId) {
         return ResponseEntity.ok(tipoService.consultarUso(eventoId, tipoId));
     }

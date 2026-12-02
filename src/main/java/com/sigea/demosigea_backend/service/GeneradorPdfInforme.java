@@ -11,6 +11,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -500,6 +501,17 @@ public class GeneradorPdfInforme {
     // ──────────────────────────────────────────────────────────────────────────────
 
     private static byte[] armarDocumento(InformeResponse informe, List<byte[]> contenidos) {
+        return armarDocumento(informe.titulo(), informe.generadoEn(), contenidos);
+    }
+
+    /**
+     * Arma el archivo PDF con las páginas ya dibujadas. También lo usa {@link GeneradorPdfMemoriaHistorica}.
+     *
+     * @param titulo     título del documento (propiedades del PDF).
+     * @param generadoEn fecha de creación.
+     * @param contenidos operadores de cada página.
+     */
+    static byte[] armarDocumento(String titulo, LocalDateTime generadoEn, List<byte[]> contenidos) {
         int paginas = contenidos.size();
         int total = 5 + 2 * paginas;
         int[] posiciones = new int[total + 1];
@@ -516,8 +528,8 @@ public class GeneradorPdfInforme {
         objeto(salida, posiciones, 3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
         objeto(salida, posiciones, 4,
                 "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-        objeto(salida, posiciones, 5, "<< /Title " + textoUnicode(informe.titulo()) + " /Producer (SIGEA) /Creator (SIGEA)"
-                + " /CreationDate (D:" + FECHA_PDF.format(informe.generadoEn()) + ") >>");
+        objeto(salida, posiciones, 5, "<< /Title " + textoUnicode(titulo) + " /Producer (SIGEA) /Creator (SIGEA)"
+                + " /CreationDate (D:" + FECHA_PDF.format(generadoEn) + ") >>");
         for (int i = 0; i < paginas; i++) {
             int pagina = 6 + 2 * i;
             objeto(salida, posiciones, pagina, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + numero(ANCHO) + " "
@@ -582,8 +594,8 @@ public class GeneradorPdfInforme {
         return String.format(Locale.ROOT, "%.2f", valor);
     }
 
-    /** Operadores de una página. */
-    private static final class Contenido {
+    /** Operadores de una página. También lo usa {@link GeneradorPdfMemoriaHistorica}. */
+    static final class Contenido {
         private final ByteArrayOutputStream salida = new ByteArrayOutputStream(4096);
 
         void texto(String texto, Fuente fuente, float tamano, float x, float y, String color) {

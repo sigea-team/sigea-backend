@@ -19,6 +19,7 @@ import com.sigea.demosigea_backend.repository.AsistenciaRepository;
 import com.sigea.demosigea_backend.repository.CodigoQrRepository;
 import com.sigea.demosigea_backend.repository.InscripcionActividadRepository;
 import com.sigea.demosigea_backend.repository.InscripcionEventoRepository;
+import com.sigea.demosigea_backend.util.ZonaHoraria;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -105,7 +106,7 @@ class AsistenciaServiceTest {
     @Test
     @DisplayName("Criterio 2: con un QR válido registra la asistencia con fecha y hora y método qr")
     void registraConQrValido() {
-        LocalDateTime antes = LocalDateTime.now();
+        LocalDateTime antes = ZonaHoraria.aColombia(LocalDateTime.now());
 
         AsistenciaResponse resp = servicio.registrarPorQr(1L, 201L, "  " + CODIGO + "\n");
 
@@ -182,7 +183,9 @@ class AsistenciaServiceTest {
 
         assertEquals(AsistenciaRechazadaException.ASISTENCIA_DUPLICADA, ex.getCodigo());
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("20/11/2026 09:05"));
+        String esperada = ZonaHoraria.aColombia(LocalDateTime.of(2026, 11, 20, 9, 5))
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        assertTrue(ex.getMessage().contains(esperada));
         assertEquals(800L, ex.getAsistenciaExistente().asistenciaId());
         verify(asistenciaRepository, never()).save(any());
     }

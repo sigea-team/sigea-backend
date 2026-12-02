@@ -54,7 +54,7 @@ public class MemoriaHistorica {
     @Column(name = "fecha_consolidacion", nullable = false)
     private LocalDateTime fechaConsolidacion;
 
-    /** Documento final de la memoria (RF53, exportación); hoy no se genera. */
+    /** No se usa: el PDF de la memoria (RF53) se genera al pedirlo en GET /eventos/{id}/memoria-historica/pdf. */
     @Column(name = "archivo_url", length = 255)
     private String archivoUrl;
 
