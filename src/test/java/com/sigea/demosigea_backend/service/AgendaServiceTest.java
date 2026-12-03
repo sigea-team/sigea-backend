@@ -298,6 +298,20 @@ class AgendaServiceTest {
         }
 
         @Test
+        @DisplayName("salas reutilizables: ocupación de otro evento en una sala no bloquea otras salas del evento")
+        void ocupacionOtroEventoNoBloqueaOtraSala() {
+            deOtroEvento(500L, DIA, 8, 12, auditorio);
+            porProgramar(2L, "Charla virtual", 60, ana, ModalidadEvento.virtual);
+
+            GeneracionAgendaResponse r = service.proponer(EVENTO, false);
+
+            assertEquals(1, r.asignadas().size());
+            assertTrue(r.pendientes().isEmpty());
+            assertEquals(LocalTime.of(8, 0), r.asignadas().get(0).horaInicio());
+            assertEquals("Sala virtual", r.asignadas().get(0).salaNombre());
+        }
+
+        @Test
         @DisplayName("no genera la agenda de un evento cerrado")
         void eventoCerrado() {
             evento.setEstado(EstadoEvento.cerrado);

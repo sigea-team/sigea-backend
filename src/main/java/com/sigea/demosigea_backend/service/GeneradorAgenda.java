@@ -87,7 +87,11 @@ public final class GeneradorAgenda {
 
     /** Actividad que ya tiene horario y sala: ocupa su espacio y no se mueve. */
     public record Ocupacion(Long actividadId, LocalDate fecha, LocalTime inicio, LocalTime fin, Long salaId,
-                            Long ponenteId, boolean simultanea) {
+                            Long ponenteId, boolean simultanea, boolean soloSala) {
+        public Ocupacion(Long actividadId, LocalDate fecha, LocalTime inicio, LocalTime fin, Long salaId,
+                         Long ponenteId, boolean simultanea) {
+            this(actividadId, fecha, inicio, fin, salaId, ponenteId, simultanea, false);
+        }
     }
 
     /** Actividad registrada sin horario ni sala, que el algoritmo debe ubicar. */
@@ -108,7 +112,8 @@ public final class GeneradorAgenda {
     }
 
     /** Espacio ocupado durante la generación, en minutos del día. */
-    private record Ocupado(Long actividadId, Long salaId, Long ponenteId, boolean simultanea, int inicio, int fin) {
+    private record Ocupado(Long actividadId, Long salaId, Long ponenteId, boolean simultanea, boolean soloSala,
+                           int inicio, int fin) {
     }
 
     /** Inicio posible para una actividad. */
@@ -140,8 +145,8 @@ public final class GeneradorAgenda {
                 continue;
             }
             ocupados.computeIfAbsent(o.fecha(), f -> new ArrayList<>())
-                    .add(new Ocupado(o.actividadId(), o.salaId(), o.ponenteId(), o.simultanea(), minutos(o.inicio()),
-                            minutos(o.fin())));
+                    .add(new Ocupado(o.actividadId(), o.salaId(), o.ponenteId(), o.simultanea(), o.soloSala(),
+                            minutos(o.inicio()), minutos(o.fin())));
         }
 
         List<Opciones> opciones = new ArrayList<>();
@@ -216,7 +221,7 @@ public final class GeneradorAgenda {
 
     private static void ocupar(Map<LocalDate, List<Ocupado>> ocupados, Asignacion asignacion, ActividadPorUbicar a) {
         ocupados.computeIfAbsent(asignacion.fecha(), f -> new ArrayList<>())
-                .add(new Ocupado(asignacion.actividadId(), asignacion.salaId(), a.ponenteId(), a.simultanea(),
+                .add(new Ocupado(asignacion.actividadId(), asignacion.salaId(), a.ponenteId(), a.simultanea(), false,
                         minutos(asignacion.inicio()), minutos(asignacion.inicio()) + a.duracionMinutos()));
     }
 
@@ -293,7 +298,7 @@ public final class GeneradorAgenda {
                                        List<SalaDisponible> salas) {
         boolean haySalaConFranjas = false;
         List<Franja> franjasPonente = a.ponenteId() == null ? List.of()
-                : a.franjasPonente().stream().filter(f -> dentro(f.fecha(), desde, hasta)).toList();
+                : fusionarFranjas(a.franjasPonente().stream().filter(f -> dentro(f.fecha(), desde, hasta)).toList());
         List<Candidato> candidatos = new ArrayList<>();
 
         for (int i = 0; i < salas.size(); i++) {
@@ -301,10 +306,9 @@ public final class GeneradorAgenda {
             if (!compatible(sala, a.requisitoSala())) {
                 continue;
             }
-            for (Franja fs : sala.franjas()) {
-                if (!dentro(fs.fecha(), desde, hasta)) {
-                    continue;
-                }
+            List<Franja> franjasSala = fusionarFranjas(
+                    sala.franjas().stream().filter(f -> dentro(f.fecha(), desde, hasta)).toList());
+            for (Franja fs : franjasSala) {
                 haySalaConFranjas = true;
                 if (a.ponenteId() == null) {
                     agregarInicios(candidatos, fs.fecha(), minutos(fs.inicio()), minutos(fs.fin()), a, i, sala);
@@ -348,8 +352,34 @@ public final class GeneradorAgenda {
         return new Opciones(a, unicos, motivo);
     }
 
+    /** Une franjas solapadas o contiguas de la misma fecha para aprovechar bloques continuos. */
+    private static List<Franja> fusionarFranjas(List<Franja> franjas) {
+        if (franjas.size() <= 1) {
+            return franjas;
+        }
+        List<Franja> ordenadas = new ArrayList<>(franjas);
+        ordenadas.sort(Comparator.comparing(Franja::fecha).thenComparing(Franja::inicio).thenComparing(Franja::fin));
+        List<Franja> resultado = new ArrayList<>();
+        Franja actual = ordenadas.get(0);
+        for (int i = 1; i < ordenadas.size(); i++) {
+            Franja sig = ordenadas.get(i);
+            if (actual.fecha().equals(sig.fecha()) && !sig.inicio().isAfter(actual.fin())) {
+                LocalTime finMax = sig.fin().isAfter(actual.fin()) ? sig.fin() : actual.fin();
+                actual = new Franja(actual.fecha(), actual.inicio(), finMax);
+            } else {
+                resultado.add(actual);
+                actual = sig;
+            }
+        }
+        resultado.add(actual);
+        return resultado;
+    }
+
     private static void agregarInicios(List<Candidato> candidatos, LocalDate fecha, int ini, int fin,
                                        ActividadPorUbicar a, int ordenSala, SalaDisponible sala) {
+        if (a.duracionMinutos() <= 0) {
+            return;
+        }
         for (int inicio = ini; inicio + a.duracionMinutos() <= fin; inicio += PASO_MINUTOS) {
             candidatos.add(new Candidato(fecha, inicio, ordenSala, sala));
         }
@@ -371,7 +401,7 @@ public final class GeneradorAgenda {
                 if (!ambasSimultaneas || !sala.permiteSimultaneidad()) {
                     return true;
                 }
-            } else if (!ambasSimultaneas) {
+            } else if (!o.soloSala() && !ambasSimultaneas) {
                 return true;
             }
         }

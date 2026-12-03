@@ -273,6 +273,39 @@ class GeneradorAgendaTest {
         sinChoques(r, salas, List.of(), acts);
     }
 
+    @Test
+    @DisplayName("Ocupación de otro evento solo bloquea su misma sala, no las demás salas del evento")
+    void ocupacionOtroEventoNoBloqueaOtrasSalas() {
+        List<SalaDisponible> salas = List.of(
+                sala(10, false, false, franja(DIA1, 8, 12)),
+                sala(11, false, false, franja(DIA1, 8, 12)));
+        List<Ocupacion> fijas = List.of(new Ocupacion(500L, DIA1, LocalTime.of(8, 0), LocalTime.of(12, 0),
+                10L, null, false, true));
+        List<ActividadPorUbicar> acts = List.of(actividad(1, 60, ANA, List.of(franja(DIA1, 8, 10))));
+
+        Resultado r = generar(salas, fijas, acts);
+
+        assertEquals(1, r.asignadas().size());
+        assertTrue(r.pendientes().isEmpty());
+        assertEquals(11L, de(r, 1).salaId());
+        assertEquals(LocalTime.of(8, 0), de(r, 1).inicio());
+    }
+
+    @Test
+    @DisplayName("Fusiona franjas contiguas o solapadas de sala y ponente")
+    void fusionaFranjasContiguas() {
+        List<SalaDisponible> salas = List.of(
+                sala(10, false, false, franja(DIA1, 8, 10), franja(DIA1, 10, 12)));
+        List<ActividadPorUbicar> acts = List.of(
+                actividad(1, 180, ANA, List.of(franja(DIA1, 8, 9), franja(DIA1, 9, 12))));
+
+        Resultado r = generar(salas, List.of(), acts);
+
+        assertEquals(1, r.asignadas().size());
+        assertEquals(LocalTime.of(8, 0), de(r, 1).inicio());
+        assertEquals(LocalTime.of(11, 0), de(r, 1).fin());
+    }
+
     private static MotivoPendiente motivo(Resultado r, long id) {
         return r.pendientes().stream().filter(p -> p.actividadId() == id).findFirst().orElseThrow().motivo();
     }

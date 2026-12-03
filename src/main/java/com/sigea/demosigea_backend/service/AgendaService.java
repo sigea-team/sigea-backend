@@ -210,7 +210,7 @@ public class AgendaService {
         // Salas reutilizables: lo que otros eventos tienen en estas salas también las ocupa (solo la sala).
         for (Actividad otra : deOtrosEventos(evento, salaIds)) {
             fijas.add(new Ocupacion(otra.getId(), otra.getFecha(), otra.getHoraInicio(), otra.getHoraFin(),
-                    otra.getSala().getId(), null, otra.isPermiteSimultaneidad()));
+                    otra.getSala().getId(), null, otra.isPermiteSimultaneidad(), true));
         }
         Map<Long, List<Franja>> franjasSala = (salaIds.isEmpty() ? List.<DisponibilidadSala>of()
                 : disponibilidadSalaRepository.findBySala_IdInOrderByFechaAscHoraInicioAsc(salaIds)).stream()
@@ -444,6 +444,9 @@ public class AgendaService {
         // Salas reutilizables: cruces con actividades de otros eventos en la misma sala.
         List<Long> salaIds = programadas.stream().map(a -> a.getSala().getId()).distinct().toList();
         for (Actividad otra : deOtrosEventos(evento, salaIds)) {
+            if (!otra.tieneHorarioCompleto()) {
+                continue;
+            }
             for (Actividad a : porDia.getOrDefault(otra.getFecha(), List.of())) {
                 if (!a.getSala().getId().equals(otra.getSala().getId())
                         || !a.getHoraInicio().isBefore(otra.getHoraFin())
@@ -570,10 +573,20 @@ public class AgendaService {
     }
 
     private static int duracionDe(Actividad a) {
+        int minutos;
         if (a.getDuracionMinutos() != null) {
-            return a.getDuracionMinutos();
+            minutos = a.getDuracionMinutos();
+        } else if (a.getHoraInicio() != null && a.getHoraFin() != null) {
+            minutos = ActividadService.duracion(a.getHoraInicio(), a.getHoraFin());
+        } else {
+            throw new SolicitudInvalidaException(
+                    "La actividad «" + a.getNombre() + "» no tiene duración ni horario definido.");
         }
-        return ActividadService.duracion(a.getHoraInicio(), a.getHoraFin());
+        if (minutos <= 0) {
+            throw new SolicitudInvalidaException(
+                    "La actividad «" + a.getNombre() + "» debe tener una duración mayor a 0 minutos.");
+        }
+        return minutos;
     }
 
     private static Franja franjaSala(DisponibilidadSala d) {

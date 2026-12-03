@@ -744,6 +744,9 @@ public class SalaService {
         }
         List<ConflictoDisponibilidadResponse> conflictos = new ArrayList<>();
         for (Actividad act : actividades) {
+            if (!act.tieneHorarioCompleto()) {
+                continue;
+            }
             boolean cubierta = franjas != null && franjas.stream().anyMatch(f ->
                     f.fecha().equals(act.getFecha())
                             && !act.getHoraInicio().isBefore(f.horaInicio())
