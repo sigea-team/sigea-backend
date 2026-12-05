@@ -1,13 +1,18 @@
 # Documento de Requerimientos – SIGEA
 
 **Asignatura:** Análisis y Diseño de Sistemas
+
 **Tablero Jira:** [ufps-team-sigea / SCRUM](https://ufps-team-sigea.atlassian.net/jira/software/projects/SCRUM/boards/1)
+
 **Sprints documentados:**
+
 - SCRUM Sprint 1 — *Establecer la base de seguridad y planeación de eventos* (15/09/2026 – 05/10/2026)
 - SCRUM Sprint 2 — *Planear los recursos financieros del evento y abrir su participación externa* (05/10/2026 – 19/10/2026)
 - SCRUM Sprint 3 — *Que cada propuesta recorra su ciclo completo: del envío a la agenda publicada* (19/10/2026 – 09/11/2026)
 - SCRUM Sprint 4 — *Ciclo del participante completo (inscripción, asistencia, encuesta y certificado) e información analítica para el organizador* (09/11/2026 – 29/11/2026)
+
 **Estado del producto:** 32 de 32 historias de usuario y 58 de 58 requerimientos funcionales finalizados.
+
 **Fuentes:** EP2 – Documento de requisitos (SRS), D7 – Descripción de requisitos, EP3 – Casos de uso de alto nivel, HU vs Casos de uso.
 
 ---
