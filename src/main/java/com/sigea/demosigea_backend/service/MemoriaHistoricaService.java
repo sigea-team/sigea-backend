@@ -1,5 +1,6 @@
 package com.sigea.demosigea_backend.service;
 
+import com.sigea.demosigea_backend.dto.informe.ArchivoInforme;
 import com.sigea.demosigea_backend.dto.memoria.CierreFormalRequest;
 import com.sigea.demosigea_backend.dto.memoria.EliminacionHistoricaRequest;
 import com.sigea.demosigea_backend.dto.memoria.EstadoCierreResponse;
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -87,6 +89,7 @@ public class MemoriaHistoricaService {
     private final EncuestaService encuestaService;
     private final AuditoriaService auditoriaService;
     private final Clock clock;
+    private final GeneradorPdfMemoriaHistorica generadorPdf;
 
     // ──────────────────────────────────────────────────────────────────────────────
     // Criterio 1: cierre formal
@@ -256,6 +259,22 @@ public class MemoriaHistoricaService {
                         + "histórica: se consolida con su cierre formal."));
         return aResponse(memoria, evento, memoria.getCerradaPor(),
                 indicadorRepository.findByEvento_IdOrderByIdAsc(eventoId));
+    }
+
+    /**
+     * Documento PDF de la memoria histórica (RF53): la información consolidada en el cierre formal, lista para
+     * descargar o imprimir. Se arma con la misma foto que devuelve {@link #obtener(Long)}, que ya no cambia, así que
+     * no se guarda el archivo.
+     *
+     * @throws MemoriaHistoricaException 404 MEMORIA_NO_ENCONTRADA si el evento no se ha cerrado formalmente.
+     */
+    @Transactional(readOnly = true)
+    public ArchivoInforme descargarPdf(Long eventoId) {
+        MemoriaHistoricaResponse memoria = obtener(eventoId);
+        LocalDateTime ahora = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        byte[] pdf = generadorPdf.generar(memoria, ahora);
+        return new ArchivoInforme(GeneradorPdfMemoriaHistorica.nombreArchivo(memoria.nombre(), ahora),
+                "application/pdf", pdf);
     }
 
     // ──────────────────────────────────────────────────────────────────────────────

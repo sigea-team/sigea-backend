@@ -1,5 +1,6 @@
 package com.sigea.demosigea_backend.service;
 
+import com.sigea.demosigea_backend.dto.informe.ArchivoInforme;
 import com.sigea.demosigea_backend.dto.memoria.CierreFormalRequest;
 import com.sigea.demosigea_backend.dto.memoria.EliminacionHistoricaRequest;
 import com.sigea.demosigea_backend.dto.memoria.EstadoCierreResponse;
@@ -83,7 +84,7 @@ class MemoriaHistoricaServiceTest {
     void setUp() {
         Clock reloj = Clock.fixed(AHORA.atZone(BOGOTA).toInstant(), BOGOTA);
         servicio = new MemoriaHistoricaService(memoriaRepository, indicadorRepository, eventoRepository,
-                usuarioRepository, encuestaService, auditoriaService, reloj);
+                usuarioRepository, encuestaService, auditoriaService, reloj, new GeneradorPdfMemoriaHistorica());
 
         evento = Evento.builder().id(1L).nombre("Congreso de Ingeniería").estado(EstadoEvento.cerrado)
                 .fechaInicio(HOY.minusDays(10)).fechaFin(HOY.minusDays(8)).semestre("2026-2").build();
@@ -294,6 +295,27 @@ class MemoriaHistoricaServiceTest {
 
         assertEquals(MemoriaHistoricaException.MEMORIA_NO_ENCONTRADA, ex.getCodigo());
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    @DisplayName("RF53: descarga la memoria en PDF con nombre de archivo y la hora de Colombia")
+    void descargarPdf() {
+        when(memoriaRepository.findByEventoId(1L)).thenReturn(Optional.of(memoria()));
+
+        ArchivoInforme archivo = servicio.descargarPdf(1L);
+
+        assertEquals("application/pdf", archivo.tipoContenido());
+        assertEquals("memoria-historica-congreso-de-ingenieria-20261121-1000.pdf", archivo.nombre());
+        assertTrue(new String(archivo.contenido(), 0, 8, java.nio.charset.StandardCharsets.ISO_8859_1)
+                .startsWith("%PDF-1.4"));
+    }
+
+    @Test
+    @DisplayName("RF53: sin cierre formal no hay PDF → 404 MEMORIA_NO_ENCONTRADA")
+    void descargarPdfSinMemoria() {
+        MemoriaHistoricaException ex = assertThrows(MemoriaHistoricaException.class, () -> servicio.descargarPdf(1L));
+
+        assertEquals(MemoriaHistoricaException.MEMORIA_NO_ENCONTRADA, ex.getCodigo());
     }
 
     @Test
